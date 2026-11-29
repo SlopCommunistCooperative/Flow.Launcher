@@ -9,6 +9,7 @@ on:
 
 jobs:
   update-docs:
+    if: github.event_name == 'workflow_dispatch' || !github.event.release.prerelease
     runs-on: ubuntu-latest
     steps:
       - name: Trigger dispatch event for regenerating API docs
@@ -22,6 +23,7 @@ jobs:
           if [ "$http_status" -ne 204 ]; then echo "Error: Regenerate API docs failed, HTTP status code is $http_status"; exit 1; fi
 
   deploy-website:
+    if: github.event_name == 'workflow_dispatch' || !github.event.release.prerelease
     runs-on: ubuntu-latest
     steps:
       - name: Trigger dispatch event for deploying website
@@ -35,6 +37,7 @@ jobs:
           if [ "$http_status" -ne 204 ]; then echo "Error: Deploy website failed, HTTP status code is $http_status"; exit 1; fi
   
   publish-chocolatey:
+    if: github.event_name == 'workflow_dispatch' || !github.event.release.prerelease
     runs-on: ubuntu-latest
     steps:
       - name: Trigger dispatch event for publishing to Chocolatey

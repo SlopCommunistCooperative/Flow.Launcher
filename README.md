@@ -60,6 +60,8 @@ For installation, use the official methods listed below.
 
 [Windows 10+ Installer](https://github.com/Flow-Launcher/Flow.Launcher/releases/latest/download/Flow-Launcher-Setup.exe) or [Portable Version](https://github.com/Flow-Launcher/Flow.Launcher/releases/latest/download/Flow-Launcher-Portable.zip)
 
+On Windows 11 ARM64, download `Flow-Launcher-Setup-arm64.exe` from this repository's Releases page. The ARM64 installer is unsigned. To update, download and run a newer ARM64 installer.
+
 #### Winget
 
 ```

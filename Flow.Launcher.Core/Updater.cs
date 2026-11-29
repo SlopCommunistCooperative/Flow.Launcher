@@ -4,6 +4,7 @@ using System.Net;
 using System.Net.Http;
 using System.Net.Sockets;
 using System.Linq;
+using System.Runtime.InteropServices;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.Threading;
@@ -37,6 +38,14 @@ namespace Flow.Launcher.Core
 
         public async Task UpdateAppAsync(bool silentUpdate = true)
         {
+            // The Squirrel release feed contains only x64 packages.
+            if (RuntimeInformation.ProcessArchitecture == Architecture.Arm64)
+            {
+                if (!silentUpdate)
+                    _api.ShowMsgBox(Localize.update_flowlauncher_manual_arm64());
+                return;
+            }
+
             await UpdateLock.WaitAsync().ConfigureAwait(false);
             try
             {

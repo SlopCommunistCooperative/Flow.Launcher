@@ -267,6 +267,7 @@ paket-files/
 *.so
 *.dylib
 *.dll
+!/Plugins/Flow.Launcher.Plugin.Explorer/EverythingSDK/*/*.dll
 
 # Fortran module files
 *.mod

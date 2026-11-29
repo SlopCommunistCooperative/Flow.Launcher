@@ -4,6 +4,7 @@ using Microsoft.Win32;
 using System;
 using System.IO;
 using System.Linq;
+using System.Runtime.InteropServices;
 using System.Threading.Tasks;
 using System.Windows;
 
@@ -39,6 +40,12 @@ public static class EverythingDownloadHelper
         if (!string.IsNullOrEmpty(installedLocation))
         {
             return installedLocation;
+        }
+
+        if (RuntimeInformation.OSArchitecture == Architecture.Arm64)
+        {
+            FilesFolders.OpenPath("https://www.voidtools.com/downloads/", str => api.ShowMsgBox(str));
+            return null;
         }
 
         api.ShowMsg(Localize.flowlauncher_plugin_everything_installing_title(),

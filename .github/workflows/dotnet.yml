@@ -13,10 +13,19 @@ on:
 
 jobs:
   build:
-
-    runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - architecture: x64
+            runner: windows-latest
+            installer-artifact: Flow Installer
+          - architecture: arm64
+            runner: windows-11-arm
+            installer-artifact: Flow Installer ARM64
+    runs-on: ${{ matrix.runner }}
     env:
-      FlowVersion: 1.20.2
+      FlowVersion: 2.1.4
       NUGET_CERT_REVOCATION_MODE: offline
       BUILD_NUMBER: ${{ github.run_number }}
     steps:
@@ -32,28 +41,19 @@ jobs:
         uses: actions/setup-dotnet@v6
         with:
           dotnet-version: 9.0.x
-#          cache: true
-#          cache-dependency-path: |
-#            Flow.Launcher/packages.lock.json
-#            Flow.Launcher.Core/packages.lock.json            
-#            Flow.Launcher.Infrastructure/packages.lock.json
-#            Flow.Launcher.Plugin/packages.lock.json
-      - name: Install vpk
-        run: dotnet tool install -g vpk
-      - name: Restore dependencies
-        run: nuget restore
       - name: Build
-        run: dotnet build --no-restore -c Release
+        run: dotnet build -c Release --runtime win-${{ matrix.architecture }} -p:AppendRuntimeIdentifierToOutputPath=false
       - name: Initialize Service
         run: |
-          sc config WSearch start= auto # Starts Windows Search service- Needed for running ExplorerTest
+          sc.exe config WSearch start= auto # Starts Windows Search service- Needed for running ExplorerTest
           net start WSearch
       - name: Test
-        run: dotnet test --no-build --verbosity normal -c Release
+        run: dotnet test --no-build --verbosity normal -c Release --runtime win-${{ matrix.architecture }} -p:AppendRuntimeIdentifierToOutputPath=false
       - name: Perform post_build tasks
         shell: powershell
-        run: .\Scripts\post_build.ps1
+        run: .\Scripts\post_build.ps1 -architecture ${{ matrix.architecture }}
       - name: Upload Plugin Nupkg
+        if: matrix.architecture == 'x64'
         uses: actions/upload-artifact@v7
         with:
           name: Plugin nupkg
@@ -63,11 +63,13 @@ jobs:
       - name: Upload Setup
         uses: actions/upload-artifact@v7
         with:
-          name: Flow Installer
+          name: ${{ matrix.installer-artifact }}
           path: |
             Output\Packages\Flow-Launcher-*.exe
+          if-no-files-found: error
           compression-level: 0
       - name: Upload Portable Version
+        if: matrix.architecture == 'x64'
         uses: actions/upload-artifact@v7
         with:
           name: Portable Version
@@ -75,6 +77,7 @@ jobs:
             Output\Packages\Flow-Launcher-Portable.zip
           compression-level: 0
       - name: Upload Full Nupkg
+        if: matrix.architecture == 'x64'
         uses: actions/upload-artifact@v7
         with:
           name: Full nupkg
@@ -83,6 +86,7 @@ jobs:
 
           compression-level: 0
       - name: Upload Release Information
+        if: matrix.architecture == 'x64'
         uses: actions/upload-artifact@v7
         with:
           name: RELEASES

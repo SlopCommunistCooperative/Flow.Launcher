@@ -170,12 +170,7 @@ namespace Flow.Launcher.Plugin.Explorer.Search.Everything
                 var installedPath = await EverythingDownloadHelper.PromptDownloadIfNotInstallAsync(Settings.EverythingInstalledPath, Main.Context.API);
 
                 if (installedPath == null)
-                {
-                    Main.Context.API.ShowMsgError(Localize.flowlauncher_plugin_everything_not_found());
-                    Main.Context.API.LogError(nameof(EverythingSearchManager), "Unable to find Everything.exe");
                     return false;
-                }
-
                 Settings.EverythingInstalledPath = installedPath;
                 Process.Start(installedPath, "-startup");
                 return true;

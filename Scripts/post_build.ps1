@@ -1,7 +1,10 @@
 param(
     [string]$config = "Release",
-    [string]$solution = (Join-Path $PSScriptRoot ".." -Resolve)
+    [string]$solution = (Join-Path $PSScriptRoot ".." -Resolve),
+    [ValidateSet("x64", "arm64")]
+    [string]$architecture = "x64"
 )
+$ErrorActionPreference = "Stop"
 Write-Host "Config: $config"
 
 function Build-Version {
@@ -67,14 +70,23 @@ function Pack-Squirrel-Installer ($path, $version, $output) {
 
     $spec = "$path\Scripts\flowlauncher.nuspec"
     $input = "$path\Output\Release"
+    $packageId = "FlowLauncher"
+    $packageTitle = "Flow Launcher"
+    $setupName = "Flow-Launcher-Setup.exe"
+    if ($architecture -eq "arm64") {
+        $packageId = "FlowLauncher-arm64"
+        $packageTitle = "Flow Launcher ARM64"
+        $setupName = "Flow-Launcher-Setup-arm64.exe"
+    }
 
     Write-Host "Packing: $spec"
     Write-Host "Input path:  $input"
 
     # dotnet pack is not used because ran into issues, need to test installation and starting up if to use it.
-    nuget pack $spec -Version $version -BasePath $input -OutputDirectory $output -Properties Configuration=Release
+    nuget pack $spec -Version $version -BasePath $input -OutputDirectory $output -Properties "Configuration=Release;packageId=$packageId;packageTitle=$packageTitle"
+    if ($LASTEXITCODE -ne 0) { throw "NuGet pack failed ($LASTEXITCODE)" }
 
-    $nupkg = "$output\FlowLauncher.$version.nupkg"
+    $nupkg = "$output\$packageId.$version.nupkg"
     Write-Host "nupkg path: $nupkg"
     $icon = "$path\Flow.Launcher\Resources\app.ico"
     Write-Host "icon: $icon"
@@ -85,10 +97,11 @@ function Pack-Squirrel-Installer ($path, $version, $output) {
     $temp = "$output\Temp"
 
     Squirrel --releasify $nupkg --releaseDir $temp --setupIcon $icon --no-msi | Write-Output
+    if ($LASTEXITCODE -ne 0) { throw "Squirrel releasify failed ($LASTEXITCODE)" }
     Move-Item $temp\* $output -Force
     Remove-Item $temp
 
-    $file = "$output\Flow-Launcher-Setup.exe"
+    $file = "$output\$setupName"
     Write-Host "Filename: $file"
 
     Move-Item "$output\Setup.exe" $file -Force
@@ -103,7 +116,8 @@ function Publish-Self-Contained ($p) {
 
     # we call dotnet publish on the main project. 
     # The other projects should have been built in Release at this point.
-    dotnet publish -c Release $csproj /p:PublishProfile=$profile
+    dotnet publish -c Release $csproj /p:PublishProfile=$profile --runtime "win-$architecture" /p:AppendRuntimeIdentifierToOutputPath=false
+    if ($LASTEXITCODE -ne 0) { throw "dotnet publish failed ($LASTEXITCODE)" }
 }
 
 function Publish-Portable ($outputLocation, $version) {
@@ -130,7 +144,9 @@ function Main {
         Validate-Directory $o
         Pack-Squirrel-Installer $p $v $o
 
-        Publish-Portable $o $v
+        if ($architecture -eq "x64") {
+            Publish-Portable $o $v
+        }
     }
 }
 
