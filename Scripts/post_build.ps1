@@ -81,7 +81,7 @@ function Pack-Squirrel-Installer ($path, $version, $output) {
 
         # Squirrel 1.9 embeds a Mono.Cecil version that cannot read ARM64 executables.
         $tools = "$path\Output\Tools"
-        nuget install Squirrel.Windows -Version 2.0.1 -OutputDirectory $tools -IgnoreDependencies -NonInteractive | Write-Output
+        nuget install Squirrel.Windows -Version 2.0.1 -OutputDirectory $tools -NonInteractive | Write-Output
         if ($LASTEXITCODE -ne 0) { throw "ARM64 Squirrel tool restore failed ($LASTEXITCODE)" }
         $squirrel = "$tools\Squirrel.Windows.2.0.1\tools\Squirrel.exe"
     }
