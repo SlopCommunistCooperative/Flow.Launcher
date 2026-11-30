@@ -42,16 +42,27 @@ jobs:
         with:
           dotnet-version: 9.0.x
       - name: Build
-        run: dotnet build -c Release --runtime win-${{ matrix.architecture }} -p:AppendRuntimeIdentifierToOutputPath=false
+        run: dotnet build -c Release -p:FlowRuntimeIdentifier=win-${{ matrix.architecture }}
       - name: Initialize Service
         run: |
           sc.exe config WSearch start= auto # Starts Windows Search service- Needed for running ExplorerTest
           net start WSearch
       - name: Test
-        run: dotnet test --no-build --verbosity normal -c Release --runtime win-${{ matrix.architecture }} -p:AppendRuntimeIdentifierToOutputPath=false
+        run: dotnet test --no-build --verbosity normal -c Release -p:FlowRuntimeIdentifier=win-${{ matrix.architecture }}
       - name: Perform post_build tasks
         shell: powershell
         run: .\Scripts\post_build.ps1 -architecture ${{ matrix.architecture }}
+      - name: Smoke test ARM64 installer
+        if: matrix.architecture == 'arm64'
+        run: |
+          $setup = Start-Process .\Output\Packages\Flow-Launcher-Setup-arm64.exe -ArgumentList '--silent' -Wait -PassThru
+          if ($setup.ExitCode -ne 0) {
+            throw "ARM64 installer failed ($($setup.ExitCode))"
+          }
+          $app = Join-Path $env:LOCALAPPDATA "FlowLauncher-arm64\app-$env:FlowVersion\Flow.Launcher.exe"
+          if (!(Test-Path $app)) {
+            throw "ARM64 installer did not install $app"
+          }
       - name: Upload Plugin Nupkg
         if: matrix.architecture == 'x64'
         uses: actions/upload-artifact@v7
