@@ -25,11 +25,14 @@ jobs:
             installer-artifact: Flow Installer ARM64
     runs-on: ${{ matrix.runner }}
     env:
-      FlowVersion: 2.1.4
       NUGET_CERT_REVOCATION_MODE: offline
       BUILD_NUMBER: ${{ github.run_number }}
     steps:
       - uses: actions/checkout@v7
+      - name: Stamp bundled plugin versions
+        run: |
+          $version = .\Scripts\set_plugin_versions.ps1
+          "FlowVersion=$version" >> $env:GITHUB_ENV
       - name: Set Flow.Launcher.csproj version
         id: update
         uses: vers-one/dotnet-project-version-updater@v1.8
@@ -77,6 +80,20 @@ jobs:
           } finally {
             $header.Dispose()
           }
+      - name: Verify installed bundled plugin versions
+        run: |
+          # The post-build step installs x64 to create the portable archive.
+          $packageId = if ('${{ matrix.architecture }}' -eq 'arm64') { 'FlowLauncher-arm64' } else { 'FlowLauncher' }
+          $plugins = Join-Path $env:LOCALAPPDATA "$packageId\app-$env:FlowVersion\Plugins"
+          $manifests = Get-ChildItem -Path '.\Plugins\*\plugin.json' -File
+          foreach ($manifest in $manifests) {
+            $installed = Join-Path $plugins "$($manifest.Directory.Name)\plugin.json"
+            $version = (Get-Content -LiteralPath $installed -Raw | ConvertFrom-Json).Version
+            if ($version -cne $env:FlowVersion) {
+              throw "$installed has version '$version'; expected '$env:FlowVersion'"
+            }
+          }
+          Write-Host "Verified $($manifests.Count) bundled plugins at version $env:FlowVersion"
       - name: Upload Plugin Nupkg
         if: matrix.architecture == 'x64'
         uses: actions/upload-artifact@v7
