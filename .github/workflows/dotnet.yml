@@ -43,10 +43,8 @@ jobs:
           dotnet-version: 9.0.x
       - name: Build
         run: dotnet build -c Release -p:FlowRuntimeIdentifier=win-${{ matrix.architecture }}
-      - name: Initialize Service
-        run: |
-          sc.exe config WSearch start= auto # Starts Windows Search service- Needed for running ExplorerTest
-          net start WSearch
+      - name: Start Windows Search for ExplorerTest
+        run: Set-Service -Name WSearch -StartupType Automatic -Status Running
       - name: Test
         run: dotnet test --no-build --verbosity normal -c Release -p:FlowRuntimeIdentifier=win-${{ matrix.architecture }}
       - name: Perform post_build tasks
@@ -62,6 +60,16 @@ jobs:
           $app = Join-Path $env:LOCALAPPDATA "FlowLauncher-arm64\app-$env:FlowVersion\Flow.Launcher.exe"
           if (!(Test-Path $app)) {
             throw "ARM64 installer did not install $app"
+          }
+          $header = [System.IO.BinaryReader]::new([System.IO.File]::OpenRead($app))
+          try {
+            $header.BaseStream.Position = 0x3c
+            $header.BaseStream.Position = $header.ReadInt32() + 4 # Skip the PE signature.
+            if ($header.ReadUInt16() -ne 0xaa64) {
+              throw "Installed launcher is not ARM64"
+            }
+          } finally {
+            $header.Dispose()
           }
       - name: Upload Plugin Nupkg
         if: matrix.architecture == 'x64'
