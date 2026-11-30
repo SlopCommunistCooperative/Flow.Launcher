@@ -39,6 +39,10 @@
     <NoWarn>$(NoWarn);FLSG0007</NoWarn>
   </PropertyGroup>
 
+  <PropertyGroup Condition="'$(RuntimeIdentifier)' == 'win-arm64'">
+    <DefineConstants>$(DefineConstants);ARM64</DefineConstants>
+  </PropertyGroup>
+
   <Target Name="RemoveUnnecessaryRuntimesAfterBuild" AfterTargets="Build">
     <RemoveDir Directories="$(OutputPath)runtimes\browser-wasm;
                             $(OutputPath)runtimes\linux-arm;

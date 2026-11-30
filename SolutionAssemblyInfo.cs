@@ -12,7 +12,11 @@ using System.Runtime.InteropServices;
 
 [assembly: AssemblyTitle("Flow Launcher")]
 [assembly: AssemblyCompany("Flow Launcher")]
+#if ARM64
+[assembly: AssemblyProduct("Flow Launcher ARM64")]
+#else
 [assembly: AssemblyProduct("Flow Launcher")]
+#endif
 [assembly: AssemblyCopyright("The MIT License (MIT)")]
 [assembly: AssemblyTrademark("")]
 [assembly: AssemblyCulture("")]

@@ -52,10 +52,16 @@ jobs:
         run: .\Scripts\post_build.ps1 -architecture ${{ matrix.architecture }}
       - name: Smoke test ARM64 installer
         if: matrix.architecture == 'arm64'
+        timeout-minutes: 2
         run: |
-          $setup = Start-Process .\Output\Packages\Flow-Launcher-Setup-arm64.exe -ArgumentList '--silent' -Wait -PassThru
-          if ($setup.ExitCode -ne 0) {
-            throw "ARM64 installer failed ($($setup.ExitCode))"
+          $setup = Start-Process .\Output\Packages\Flow-Launcher-Setup-arm64.exe -ArgumentList '--silent' -PassThru
+          if (!$setup.WaitForExit(90000) -or $setup.ExitCode -ne 0) {
+            if (!$setup.HasExited) {
+              $setup.Kill()
+              $setup.WaitForExit()
+            }
+            Get-Content "$env:LOCALAPPDATA\SquirrelTemp\SquirrelSetup.log" -Tail 40 -ErrorAction SilentlyContinue
+            throw "ARM64 installer did not complete successfully ($($setup.ExitCode))"
           }
           $app = Join-Path $env:LOCALAPPDATA "FlowLauncher-arm64\app-$env:FlowVersion\Flow.Launcher.exe"
           if (!(Test-Path $app)) {

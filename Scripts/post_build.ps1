@@ -73,10 +73,17 @@ function Pack-Squirrel-Installer ($path, $version, $output) {
     $packageId = "FlowLauncher"
     $packageTitle = "Flow Launcher"
     $setupName = "Flow-Launcher-Setup.exe"
+    $squirrel = "$env:USERPROFILE\.nuget\packages\squirrel.windows\1.9.0\tools\Squirrel.exe"
     if ($architecture -eq "arm64") {
         $packageId = "FlowLauncher-arm64"
         $packageTitle = "Flow Launcher ARM64"
         $setupName = "Flow-Launcher-Setup-arm64.exe"
+
+        # Squirrel 1.9 embeds a Mono.Cecil version that cannot read ARM64 executables.
+        $tools = "$path\Output\Tools"
+        nuget install Squirrel.Windows -Version 2.0.1 -OutputDirectory $tools -IgnoreDependencies -NonInteractive | Write-Output
+        if ($LASTEXITCODE -ne 0) { throw "ARM64 Squirrel tool restore failed ($LASTEXITCODE)" }
+        $squirrel = "$tools\Squirrel.Windows.2.0.1\tools\Squirrel.exe"
     }
 
     Write-Host "Packing: $spec"
@@ -90,13 +97,11 @@ function Pack-Squirrel-Installer ($path, $version, $output) {
     Write-Host "nupkg path: $nupkg"
     $icon = "$path\Flow.Launcher\Resources\app.ico"
     Write-Host "icon: $icon"
-    # Squirrel.com: https://github.com/Squirrel/Squirrel.Windows/issues/369
-    New-Alias Squirrel $env:USERPROFILE\.nuget\packages\squirrel.windows\1.9.0\tools\Squirrel.exe -Force
     # why we need Write-Output: https://github.com/Squirrel/Squirrel.Windows/issues/489#issuecomment-156039327
     # directory of releaseDir in squirrel can't be same as directory ($nupkg) in releasify
     $temp = "$output\Temp"
 
-    Squirrel --releasify $nupkg --releaseDir $temp --setupIcon $icon --no-msi | Write-Output
+    & $squirrel --releasify $nupkg --releaseDir $temp --setupIcon $icon --no-msi | Write-Output
     if ($LASTEXITCODE -ne 0) { throw "Squirrel releasify failed ($LASTEXITCODE)" }
     Move-Item $temp\* $output -Force
     Remove-Item $temp
